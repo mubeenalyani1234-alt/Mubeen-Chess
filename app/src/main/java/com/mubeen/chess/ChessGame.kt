@@ -1,6 +1,15 @@
 package com.mubeen.chess
 
 data class ChessMove(val from: Int, val to: Int, val promotion: Char? = null)
+data class ChessGameSnapshot(
+    val board: List<Char>,
+    val whiteToMove: Boolean,
+    val whiteKingSide: Boolean,
+    val whiteQueenSide: Boolean,
+    val blackKingSide: Boolean,
+    val blackQueenSide: Boolean,
+    val enPassant: Int?
+)
 
 class ChessGame {
     private val start = "rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR"
@@ -13,12 +22,28 @@ class ChessGame {
     private var bk = true
     private var bq = true
     private var ep: Int? = null
+    var lastMove: ChessMove? = null
+        private set
+
+    fun snapshot() = ChessGameSnapshot(board.toList(), whiteToMove, wk, wq, bk, bq, ep)
+
+    fun restore(state: ChessGameSnapshot) {
+        board = state.board.toList()
+        whiteToMove = state.whiteToMove
+        wk = state.whiteKingSide
+        wq = state.whiteQueenSide
+        bk = state.blackKingSide
+        bq = state.blackQueenSide
+        ep = state.enPassant
+        lastMove = null
+    }
 
     fun reset() {
         board = start.toList()
         whiteToMove = true
         wk = true; wq = true; bk = true; bq = true
         ep = null
+        lastMove = null
     }
 
     fun legalMoves(from: Int? = null): List<ChessMove> {
@@ -63,15 +88,18 @@ class ChessGame {
         ep = if (p.lowercaseChar() == 'p' && kotlin.math.abs(move.to - move.from) == 16)
             (move.from + move.to) / 2 else null
         board = next
+        lastMove = move
         whiteToMove = !whiteToMove
         return true
     }
 
-    // Lightweight offline opponent that selects a legal move using material and check evaluation.
-    fun playComputerMove(): Boolean {
+    // Offline opponent with selectable strength. Every selected move is checked by legalMoves().
+    fun playComputerMove(difficulty: String = "Medium"): Boolean {
         if (whiteToMove) return false
         val moves = legalMoves()
         if (moves.isEmpty()) return false
+        if (difficulty == "Easy") return play(moves.random())
+
         fun pieceValue(piece: Char): Int = when (piece.lowercaseChar()) {
             'p' -> 100
             'n', 'b' -> 320
@@ -97,10 +125,17 @@ class ChessGame {
         }
         val best = moves.maxByOrNull { move ->
             val next = applyTo(board, move, false)
-            evaluate(next) + if (inCheck(next, true)) 45 else 0
+            var score = evaluate(next)
+            if (inCheck(next, true)) score += 80
+            if (difficulty == "Hard" && move.promotion != null) score += 40
+            if (difficulty == "Hard" && next[move.to].lowercaseChar() != 'k' && attacked(next, move.to, true)) {
+                score -= pieceValue(next[move.to]) / 2
+            }
+            score
         } ?: return false
         return play(best)
     }
+
     fun isCheck(): Boolean = inCheck(board, whiteToMove)
     fun status(): String {
         val moves = legalMoves()
