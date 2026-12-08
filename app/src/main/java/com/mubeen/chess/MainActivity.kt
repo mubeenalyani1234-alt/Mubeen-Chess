@@ -60,6 +60,10 @@ private fun MubeenChessScreen() {
     var redoStates by remember { mutableStateOf(emptyList<ChessGameSnapshot>()) }
     var redoMoves by remember { mutableStateOf(emptyList<String>()) }
     val board = remember(refresh) { game.board }
+    val lastMove = remember(refresh) { game.lastMove }
+    val checkedKingSquare = remember(refresh) {
+        if (game.isCheck()) board.indexOf(if (game.whiteToMove) 'K' else 'k') else -1
+    }
     val legal = remember(refresh, selected) { selected?.let { game.legalMoves(it) } ?: emptyList() }
     val legalTargets = legal.map { it.to }.toSet()
     val gameStatus = remember(refresh) { game.status() }
@@ -175,6 +179,8 @@ private fun MubeenChessScreen() {
                                         .background(
                                             when {
                                                 isSelected -> Color(0xFFE7C66B)
+                                                index == checkedKingSquare -> Color(0xFFE57373)
+                                                lastMove != null && (index == lastMove.from || index == lastMove.to) -> Color(0xFFB7C98B)
                                                 (row + col) % 2 == 0 -> lightSquare
                                                 else -> darkSquare
                                             }
@@ -265,6 +271,7 @@ private fun MubeenChessScreen() {
                     fontSize = 10.sp
                 )
                 Text(if (vsComputer) "Offline computer opponent · $difficulty difficulty" else "Offline two-player mode", color = Color(0xFFF5D08A), fontSize = 12.sp)
+                Text("mubeen.cc45.00125.non001", color = Color.Gray, fontSize = 10.sp)
             }
         }
     }
