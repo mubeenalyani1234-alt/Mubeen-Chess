@@ -67,6 +67,40 @@ class ChessGame {
         return true
     }
 
+    // Lightweight offline opponent that selects a legal move using material and check evaluation.
+    fun playComputerMove(): Boolean {
+        if (whiteToMove) return false
+        val moves = legalMoves()
+        if (moves.isEmpty()) return false
+        fun pieceValue(piece: Char): Int = when (piece.lowercaseChar()) {
+            'p' -> 100
+            'n', 'b' -> 320
+            'r' -> 500
+            'q' -> 900
+            'k' -> 20000
+            else -> 0
+        }
+        fun evaluate(position: List<Char>): Int {
+            var total = 0
+            for (i in position.indices) {
+                val piece = position[i]
+                if (piece == '.') continue
+                val sign = if (piece.isLowerCase()) 1 else -1
+                total += sign * pieceValue(piece)
+                if (piece.lowercaseChar() != 'k') {
+                    val row = i / 8
+                    val col = i % 8
+                    total += sign * (7 - kotlin.math.abs(3 - row) - kotlin.math.abs(3 - col)) * 2
+                }
+            }
+            return total
+        }
+        val best = moves.maxByOrNull { move ->
+            val next = applyTo(board, move, false)
+            evaluate(next) + if (inCheck(next, true)) 45 else 0
+        } ?: return false
+        return play(best)
+    }
     fun isCheck(): Boolean = inCheck(board, whiteToMove)
     fun status(): String {
         val moves = legalMoves()
