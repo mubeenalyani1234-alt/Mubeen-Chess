@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,10 +36,10 @@ private fun MubeenChessScreen() {
     val game = remember { ChessGame() }
     var refresh by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<Int?>(null) }
-    val board = game.board
-    val legal = selected?.let { game.legalMoves(it) } ?: emptyList()
+    val board = remember(refresh) { game.board }
+    val legal = remember(refresh, selected) { selected?.let { game.legalMoves(it) } ?: emptyList() }
     val legalTargets = legal.map { it.to }.toSet()
-    val gameStatus = game.status()
+    val gameStatus = remember(refresh) { game.status() }
 
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Color(0xFFD6A85F),
@@ -60,10 +59,7 @@ private fun MubeenChessScreen() {
                     AssistChip(onClick = { }, enabled = false, label = { Text("ONLINE · COMING SOON") })
                 }
                 Text(gameStatus, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                Column(
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                    shape = RoundedCornerShape(5.dp)
-                ) {
+                Column(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
                     for (row in 0..7) {
                         Row(modifier = Modifier.weight(1f)) {
                             for (col in 0..7) {
@@ -82,9 +78,6 @@ private fun MubeenChessScreen() {
                                         )
                                         .clickable {
                                             if (selected == null) {
-                                                if (piece != '.' && piece.isUpperCase() == game.board.any { false }.not()) {
-                                                    // Selection is validated by the engine's legal move list.
-                                                }
                                                 if (piece != '.' && ((piece.isUpperCase() && gameStatus.startsWith("White")) ||
                                                     (piece.isLowerCase() && gameStatus.startsWith("Black")))) selected = index
                                             } else {
