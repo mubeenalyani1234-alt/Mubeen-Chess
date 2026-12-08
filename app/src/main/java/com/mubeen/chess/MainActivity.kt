@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,10 +38,18 @@ private fun MubeenChessScreen() {
     val game = remember { ChessGame() }
     var refresh by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<Int?>(null) }
+    var vsComputer by remember { mutableStateOf(false) }
     val board = remember(refresh) { game.board }
     val legal = remember(refresh, selected) { selected?.let { game.legalMoves(it) } ?: emptyList() }
     val legalTargets = legal.map { it.to }.toSet()
     val gameStatus = remember(refresh) { game.status() }
+
+    LaunchedEffect(refresh, vsComputer, gameStatus) {
+        if (vsComputer && !game.whiteToMove && !gameStatus.startsWith("Checkmate") && !gameStatus.startsWith("Draw")) {
+            delay(350)
+            if (game.playComputerMove()) { selected = null; refresh++ }
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Color(0xFFD6A85F),
@@ -55,6 +64,10 @@ private fun MubeenChessScreen() {
             ) {
                 Text("MUBEEN CHESS", color = Color(0xFFF5D08A), fontSize = 25.sp, fontWeight = FontWeight.Black)
                 Text("Your own chess arena", color = Color.LightGray, fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !vsComputer, onClick = { vsComputer = false; selected = null; game.reset(); refresh++ }, label = { Text("2 Players") })
+                    FilterChip(selected = vsComputer, onClick = { vsComputer = true; selected = null; game.reset(); refresh++ }, label = { Text("Vs Computer") })
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { }, label = { Text("OFFLINE PLAY") })
                     AssistChip(onClick = { }, enabled = false, label = { Text("ONLINE · COMING SOON") })
@@ -80,7 +93,7 @@ private fun MubeenChessScreen() {
                                         .clickable {
                                             if (selected == null) {
                                                 if (piece != '.' && ((piece.isUpperCase() && gameStatus.startsWith("White")) ||
-                                                    (piece.isLowerCase() && gameStatus.startsWith("Black")))) selected = index
+                                                    (!vsComputer && piece.isLowerCase() && gameStatus.startsWith("Black")))) selected = index
                                             } else {
                                                 val move = legal.firstOrNull { it.to == index }
                                                 if (move != null) {
@@ -126,7 +139,7 @@ private fun MubeenChessScreen() {
                     color = Color.LightGray,
                     fontSize = 10.sp
                 )
-                Text("Offline two-player mode", color = Color(0xFFF5D08A), fontSize = 12.sp)
+                Text(if (vsComputer) "Play against the computer · Offline" else "Offline two-player mode", color = Color(0xFFF5D08A), fontSize = 12.sp)
             }
         }
     }
