@@ -122,13 +122,6 @@ private fun MubeenChessScreen() {
         }
     }
 
-    LaunchedEffect(refresh, vsComputer, gameStatus) {
-        if (vsComputer && !game.whiteToMove && !gameStatus.startsWith("Checkmate") && !gameStatus.startsWith("Draw")) {
-            delay(350)
-            if (game.playComputerMove()) { selected = null; refresh++ }
-        }
-    }
-
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Color(0xFFD6A85F),
         background = Color(0xFF111827),
@@ -227,34 +220,40 @@ private fun MubeenChessScreen() {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
-                        if (undoStates.size > 1) {
-                            val current = game.snapshot()
-                            val previous = undoStates[undoStates.lastIndex - 1]
-                            game.restore(previous)
-                            undoStates = undoStates.dropLast(1)
-                            redoStates = redoStates + current
-                            if (moveHistory.isNotEmpty()) {
-                                redoMoves = redoMoves + moveHistory.last()
-                                moveHistory = moveHistory.dropLast(1)
+                        val steps = if (vsComputer && moveHistory.lastOrNull()?.startsWith("Computer:") == true && moveHistory.size >= 2) 2 else 1
+                        repeat(steps) {
+                            if (undoStates.size > 1) {
+                                val current = game.snapshot()
+                                val previous = undoStates[undoStates.lastIndex - 1]
+                                game.restore(previous)
+                                undoStates = undoStates.dropLast(1)
+                                redoStates = redoStates + current
+                                if (moveHistory.isNotEmpty()) {
+                                    redoMoves = redoMoves + moveHistory.last()
+                                    moveHistory = moveHistory.dropLast(1)
+                                }
                             }
-                            selected = null
-                            timeResult = ""
-                            refresh++
                         }
+                        selected = null
+                        timeResult = ""
+                        refresh++
                     }, enabled = undoStates.size > 1 && !computerTurn) { Text("Undo") }
                     OutlinedButton(onClick = {
-                        if (redoStates.isNotEmpty()) {
-                            val state = redoStates.last()
-                            game.restore(state)
-                            undoStates = undoStates + state
-                            redoStates = redoStates.dropLast(1)
-                            if (redoMoves.isNotEmpty()) {
-                                moveHistory = moveHistory + redoMoves.last()
-                                redoMoves = redoMoves.dropLast(1)
+                        val steps = if (vsComputer && redoMoves.size >= 2 && !redoMoves.last().startsWith("Computer:")) 2 else 1
+                        repeat(steps) {
+                            if (redoStates.isNotEmpty()) {
+                                val state = redoStates.last()
+                                game.restore(state)
+                                undoStates = undoStates + state
+                                redoStates = redoStates.dropLast(1)
+                                if (redoMoves.isNotEmpty()) {
+                                    moveHistory = moveHistory + redoMoves.last()
+                                    redoMoves = redoMoves.dropLast(1)
+                                }
                             }
-                            selected = null
-                            refresh++
                         }
+                        selected = null
+                        refresh++
                     }, enabled = redoStates.isNotEmpty() && !computerTurn) { Text("Redo") }
                     FilterChip(selected = soundOn, onClick = { soundOn = !soundOn }, label = { Text(if (soundOn) "Sound on" else "Sound off") })
                 }
