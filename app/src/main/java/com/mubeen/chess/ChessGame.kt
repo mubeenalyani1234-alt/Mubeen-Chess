@@ -84,7 +84,12 @@ class ChessGame {
         for (i in 0..63) {
             val p = b[i]
             if (p == '.' || p.isUpperCase() != byWhite) continue
-            if (pseudo(i, b, false, includeCastle = false).any { it.to == sq }) return true
+            if (p.lowercaseChar() == 'p') {
+                val direction = if (byWhite) -1 else 1
+                val row = i / 8 + direction
+                val col = i % 8
+                if (row in 0..7 && kotlin.math.abs(sq % 8 - col) == 1 && sq / 8 == row) return true
+            } else if (pseudo(i, b, false, includeCastle = false).any { it.to == sq }) return true
         }
         return false
     }
