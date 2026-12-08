@@ -12,8 +12,8 @@ android {
         applicationId = "com.mubeen.chess"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "mubeen.cc45.00123"
+        versionCode = 3
+        versionName = "mubeen.cc45.00124"
     }
 
     buildFeatures { compose = true }
